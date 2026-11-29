@@ -29,6 +29,7 @@
         grid-template-columns: repeat(4, 1fr);
         background-color: blue;
         margin: 1vw;
+        position: relative;
       }
       .store-card > * {
         margin-right: 2vw;
@@ -39,11 +40,16 @@
         border-radius: 10px;
         text-align: center;
       }
-      .store-card::after {
-        content: "";
+      .unaffordable::after {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        content: "You can't afford this!";
+        font-size: 50px;
+        color: white;
         position: absolute;
         inset: 0;
-        background-color: rgba(0, 0, 0, 0.1); /* Example overlay */
+        background-color: rgba(0, 0, 0, 0.5); /* Example overlay */
         pointer-events: none;
       }
       button {
@@ -68,25 +74,25 @@
       <p id="roundwinmessage">You beat level 1, now spend your score points in the shop!</p>
       <p id="scoredisplay"></p>
       <div id="buy">
-        <div class="store-card">
+        <div class="store-card" id="powerupCard">
           <button id="powerup" onclick="buyUpgrade('powerup')">More Powerups!</button>
           <p id="powerupDesc">Makes powerups spawn more often</p>
           <p id="powerupCost">Needs 500 score points!</p>
           <p id="powerupStats">Not Owned</p>
         </div>
-        <div class="store-card">
+        <div class="store-card" id="healthCard">
           <button id="health" onclick="buyUpgrade('health')">More health!</button>
           <p id="healthDesc">Gives you more health (obv)</p>
           <p id="healthCost">Needs 300 score points!</p>
           <p id="healthStats">Not Owned</p>
         </div>
-        <div class="store-card">
+        <div class="store-card" id="difficultyCard">
           <button id="difficulty" onclick="buyUpgrade('difficulty')">Difficulty increase!</button>
           <p id="difficultyDesc">Spawns more enemies with more health, but also get way more score points!</p>
           <p id="difficultyCost">Needs 1000 score points!</p>
           <p id="difficultyStats">Not Owned</p>
         </div>
-        <div class="store-card">
+        <div class="store-card" id="luckCard">
           <button id="luck" onclick="buyUpgrade('luck')">Luck increase!</button>
           <p id="luckDesc">Gives you a chance to pick up double or triple items (e.g. 2 blocks from one, or 3 powerups from one)!</p>
           <p id="luckCost">Needs 2000 score points!</p>
@@ -278,7 +284,10 @@
       class Enemy {
         constructor(type = r(0, 1), health = null, x = random(1, xCellCount - 2), y = random(1, yCellCount - 2), push = true) {
           if (typeof type === "number") {
-            type = type < 0.65 ? "normal" : type < 0.95 ? "ranged" : "bomber";
+            type =
+              type < 0.65 ? "normal"
+              : type < 0.95 ? "ranged"
+              : "bomber";
           }
           let attempts = 0;
           while (attempts < 100) {
@@ -394,6 +403,7 @@
       }
 
       function nextLevel() {
+        switchScreen("game");
         level += 1;
         nextEnemySpawn = getNextEnemySpawnTime();
         lastScrollTime = performance.now();
@@ -406,6 +416,11 @@
         playerMoved = false;
         lastMove = 0;
         enemies.length = 0;
+        initialEnemyCount = random(5, 12);
+        for (let i = 0; i < initialEnemyCount; i++) {
+          new Enemy();
+        }
+
         fillRect(0, 0, xCellCount - 1, yCellCount - 1, "grass");
         fillRect(0, 0, 1, yCellCount - 1, "barrier");
         fillRect(xCellCount - 1, 0, xCellCount - 1, yCellCount - 1, "barrier");
@@ -413,7 +428,7 @@
         fillRect(0, yCellCount - 1, xCellCount - 1, yCellCount - 1, "barrier");
         fillRect(1, 1, xCellCount - 2, yCellCount - 2, "grass");
 
-        const initialBoulderCount = random(50, 75);
+        initialBoulderCount = random(50, 75);
         for (let i = 0; i < initialBoulderCount; i++) {
           const width = random(1, 2);
           const sx = random(1, xCellCount - 2 - width);
@@ -498,10 +513,6 @@
       let currentPowerupWaitTime = upgrades.powerup.effect();
       let luck = upgrades.luck.effect();
       let difficulty = upgrades.difficulty.effect();
-
-      function startNextLevel() {
-        player.health = baseHealth;
-      }
 
       const powerupTypes = [
         {
@@ -664,7 +675,7 @@
       fillRect(0, yCellCount - 1, xCellCount - 1, yCellCount - 1, "barrier");
       fillRect(1, 1, xCellCount - 2, yCellCount - 2, "grass");
 
-      const initialBoulderCount = random(50, 75);
+      initialBoulderCount = random(50, 75);
       for (let i = 0; i < initialBoulderCount; i++) {
         const width = random(1, 2);
         const sx = random(1, xCellCount - 2 - width);
@@ -675,7 +686,7 @@
       setTile(player.x, player.y, new Cell(player.x, player.y, "grass"));
 
       const enemies = [];
-      const initialEnemyCount = random(5, 12);
+      initialEnemyCount = random(5, 12);
       for (let i = 0; i < initialEnemyCount; i++) {
         new Enemy();
       }
@@ -1400,7 +1411,12 @@
         for (let i = powerups.length - 1; i >= 0; i--) {
           const p = powerups[i];
           if (p.x === player.x && p.y === player.y) {
-            p.count = r(0, 1) < luck ? (r(0, 1) < luck ? 3 : 2) : 1;
+            p.count =
+              r(0, 1) < luck ?
+                r(0, 1) < luck ?
+                  3
+                : 2
+              : 1;
             inventory.push(p);
             powerups.splice(i, 1);
           }
@@ -1506,10 +1522,77 @@
 
       function renderShop() {
         const c = document.getElementById("shop");
-        const texts = [
-          { x: c.width / 10, y: c.height / 10, t: "You have " + score + " to spend." },
-          { x: c.width / 10, y: c.height / 20, t: "You killed all the enemies! Buy upgrades before moving to the next stage." },
-        ];
+        const bases = ["powerup", "luck", "health", "difficulty"];
+        const divs = [];
+        for (const b of bases) {
+          divs.push({
+            name: b,
+            div: document.getElementById(b + "Card"),
+            text: {
+              desc: {
+                div: document.getElementById(b + "Desc"),
+                base: b,
+                updateText() {
+                  return this.div.textContent;
+                },
+              },
+              cost: {
+                div: document.getElementById(b + "Cost"),
+                base: b,
+                updateText() {
+                  this.div.textContent = "Costs " + upgrades[this.base].cost[upgrades[this.base].level] + " score points! (You have " + score + ")";
+                  return this.div.textContent;
+                },
+              },
+              level: {
+                div: document.getElementById(b + "Stats"),
+                base: b,
+                updateText() {
+                  const l = upgrades[this.base].level;
+                  this.div.textContent =
+                    l === 0 ? "Not owned"
+                    : l === upgrades[this.base].max ? "Max level!"
+                    : "Currently level " + l;
+                  return this.div.textContent;
+                },
+              },
+              /*stats: {
+                div: document.getElementById(b + "Stats"),
+                base: b,
+                updateText() {
+                  const l = upgrades[this.base].level;
+                  this.div.textContent = l === 0 ? "Not owned" : "Currently level " + l;
+                  return this.div.textContent;
+                },
+              },*/
+              // I have level and stats because level makes more sense, but stats is the actual name,
+              // so I'll use level for most things, and use stats if I forget about level or if something
+              // should match the name that's used in the HTML
+            },
+          });
+        }
+
+        for (const t of divs) {
+          t.div.classList.remove("unaffordable");
+          if (score < upgrades[t.name].cost[upgrades[t.name].level]) t.div.classList.add("unaffordable");
+          for (const n of ["desc", "cost", "level"]) {
+            t.text[n].updateText();
+          }
+        }
+      }
+
+      function buyUpgrade(type) {
+        const item = upgrades[type];
+        if (score < item.cost[item.level] || item.level === item.max) return;
+        score -= item.cost[item.level];
+        item.level += 1;
+
+        // instead of bothering to check which one was upgraded, just update them all, no point in
+        // only updating one since it's not like it'll cause it to be innaccurate
+        baseHealth = upgrades.health.effect();
+        currentPowerupWaitTime = upgrades.powerup.effect();
+        luck = upgrades.luck.effect();
+        difficulty = upgrades.difficulty.effect();
       }
 
       function getNextEnemySpawnTime() {
