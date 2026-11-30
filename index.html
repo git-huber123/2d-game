@@ -23,7 +23,7 @@
     </style>
   </head>
   <body>
-    <canvas id="canvas"></canvas>
+    <canvas id="canvas" style="border: 10px solid black"></canvas>
     <canvas id="inventory"></canvas>
     <div id="shop" class="hidden">
       <p id="roundwinmessage">You beat level 1, now spend your score points in the shop!</p>
@@ -61,6 +61,14 @@
       const seed = Math.random();
       const seedInt = Math.floor(seed * 2 ** 32) >>> 0;
       let state = seedInt;
+
+      function convertToScreen(wx, wy) {
+        return { x: wx - cameraX + cameraWidth / 2, y: wy - cameraY + cameraHeight / 2 };
+      }
+
+      function converToWorld(sx, sy) {
+        return { x: sx - cameraWidth / 2 + cameraX, y: sy - cameraHeight / 2 + cameraY };
+      }
 
       // |-------------------------------|
       // |      START OF AI SECTION      |
@@ -146,7 +154,7 @@
         map[y][x] = id;
       }
 
-      function rect(x, y, width, height, color = "black", strokeColor = "black", strokeWidth = 0, c = ctx) {
+      function rect(x, y, width, height, color = "black", strokeColor = "black", strokeWidth = 0, c = ctx, shadowBox = true) {
         // written by AI
         c.fillStyle = color;
         c.fillRect(x, y, width, height);
@@ -155,6 +163,12 @@
           c.lineWidth = strokeWidth;
           c.strokeStyle = strokeColor;
           c.strokeRect(x, y, width, height);
+        }
+
+        // this part is written by me
+        if (c === ctx && shadowBox) {
+          rect(x, y, width * 0.75, height * 0.75, "rgba(255, 255, 255, 0.1)", strokeColor, strokeWidth, c, false);
+          rect(x + width * 0.25, y + height * 0.25, width * 0.75, height * 0.75, "rgba(0, 0, 0, 0.1)", strokeColor, strokeWidth, c, false);
         }
       }
 
@@ -294,6 +308,7 @@
         }
 
         checkForAttack() {
+          if (immortal) return false;
           if (player.x === this.x && player.y === this.y) return true;
 
           switch (this.type) {
@@ -389,6 +404,8 @@
         timeSurvived = 0;
         cameraX = 50;
         cameraY = 50;
+        renderingCameraX = 50;
+        renderingCameraY = 50;
         rocketCount = 0;
         invisStart = -100000;
       }
@@ -398,6 +415,8 @@
       let selectedItem = 0;
 
       let facing = { x: 0, y: -1 };
+
+      let immortal = localStorage.getItem("testing2dgame") === "true" ? confirm("Immortal mode?") : false;
 
       let mouse = { x: 0, y: 0 };
 
@@ -454,7 +473,7 @@
       };
       let scorePerXMs = 100; // 1 score point per 100 ms
       let score = 0;
-      let baseHealth = upgrades.health.effect();
+      let baseHealth = upgrades.health.effect() * 5;
 
       let currentPowerupWaitTime = upgrades.powerup.effect();
       let luck = upgrades.luck.effect();
@@ -558,6 +577,11 @@
 
       let cameraX = 50;
       let cameraY = 50;
+
+      let renderingCameraX = 50;
+      let renderingCameraY = 50;
+
+      let particleEffects = [];
 
       const powerups = [];
 
@@ -838,6 +862,16 @@
           const nx = Math.round(x + mx);
           const ny = Math.round(y + my);
           if (t?.collision() && t?.isBreakable()) {
+            particleEffects.push({
+              color: getColor(getTile(x, y).type),
+              x: ox,
+              y: oy,
+              ttl: random(50, 250),
+              spawn: performance.now(),
+              dir: random(0, 359),
+              speed: random(9, 15) / 1000, // 1 - 3 cells per second, so 0.001 - 0.003 cells per ms
+              size: random(cellSize / 2, cellSize),
+            });
             setTile(nx, ny, new Cell(nx, ny, getTile(x, y).type));
             setTile(x, y, new Cell(x, y, "grass"));
           }
@@ -853,6 +887,7 @@
             getTile(nx, ny)?.isBreakable() ? setTile(nx, ny, new Cell(nx, ny, "grass")) : null;
           }
         }
+        console.log(particleEffects);
       }
 
       function handleMovement() {
@@ -1048,11 +1083,18 @@
       }
 
       function render() {
-        rect(0, 0, 100000, 100000);
-        for (let x = 0; x < cameraWidth; x++) {
-          for (let y = 0; y < cameraHeight; y++) {
+        const offsetTileAmount = Math.ceil(Math.max(Math.abs(renderingCameraX - cameraX), Math.abs(renderingCameraY - cameraY)));
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        // used ai to help with the syntax
+        ctx.translate(-(renderingCameraX - cameraX) * cellSize, -(renderingCameraY - cameraY) * cellSize);
+        for (let x = -offsetTileAmount; x < cameraWidth + offsetTileAmount; x++) {
+          for (let y = -offsetTileAmount; y < cameraHeight + offsetTileAmount; y++) {
             const cx = x + cameraX - cameraWidth / 2;
             const cy = y + cameraY - cameraHeight / 2;
+            if (!getTile(cx, cy)) continue;
             if (cx === player.x && cy === player.y) {
               const invisColor = Math.min(255, Math.max(0, 255 * (1 - (performance.now() - invisStart) / invisTime)));
               renderPlayer(cx, cy);
@@ -1111,7 +1153,36 @@
           x: Math.floor(endpoint.x / cellSize),
           y: Math.floor(endpoint.y / cellSize),
         };
-        rect(selectedTile.x * cellSize, selectedTile.y * cellSize, cellSize, cellSize, "rgba(0, 0, 0, 0)", "black", 4);
+        rect(selectedTile.x * cellSize, selectedTile.y * cellSize, cellSize, cellSize, "rgba(0, 0, 0, 0)", "black", 4, ctx, false);
+
+        for (let i = particleEffects.length - 1; i >= 0; i--) {
+          const particle = particleEffects[i];
+          if (particle.ttl + particle.spawn < performance.now()) {
+            particleEffects.splice(i, 1);
+            continue;
+          }
+          const time = performance.now() - particle.spawn;
+          const quad = [
+            { x: 1, y: -1 },
+            { x: 1, y: 1 },
+            { x: -1, y: 1 },
+            { x: -1, y: -1 },
+          ][Math.floor(particle.dir / 90)];
+          const angle = particle.dir % 91;
+          const dist = particle.speed * time;
+          const dx = dist * Math.sin(angle / (Math.PI * 2));
+          const dy = dist * Math.cos(angle / (Math.PI * 2));
+          const x = dx * quad.x + particle.x;
+          const y = dy * quad.y + particle.y;
+          const draw = convertToScreen(x, y);
+          draw.x *= cellSize;
+          draw.y *= cellSize;
+          const { r, g, b } = hslToRgb(particle.color);
+          const color = `rgb(${r}, ${g}, ${b})`;
+          rect(draw.x - particle.size / 2, draw.y - particle.size / 2, particle.size / 2, particle.size / 2, color, "black", 0, ctx, false);
+        }
+
+        ctx.restore();
       }
 
       let selectedTile = { x: 0, y: 0 };
@@ -1170,10 +1241,6 @@
         const invc = 255 - col;
         rect(c1.x, c1.y, width, width, rgb(invc, invc, invc));
         rect(c2.x, c2.y, width, width, rgb(invc, invc, invc));
-      }
-
-      function log(...log) {
-        console.log(log);
       }
 
       let lineOfSightLines = [];
@@ -1396,6 +1463,8 @@
       let lastTimeChecked = performance.now();
       let lastActualMove = performance.now();
 
+      let lastEnemyCheckTime = performance.now();
+
       function loop() {
         if (currentScreen === "game") {
           // remove later
@@ -1405,11 +1474,21 @@
           } else {
             handleMovement();
           }
-          if (performance.now() > nextEnemySpawn) {
+          lastEnemyCheckTime = performance.now();
+          if (performance.now() > nextEnemySpawn && countTime) {
             nextEnemySpawn = getNextEnemySpawnTime();
             enemies.push(new Enemy());
+            console.log("spawned");
+          } else if (!countTime) {
+            nextEnemySpawn += performance.now() - lastEnemyCheckTime;
+            lastEnemyCheckTime = performance.now();
           }
           //damagePlayer();
+          const smoothingAmount = 0.1;
+          renderingCameraX += (cameraX - renderingCameraX) * smoothingAmount;
+          renderingCameraY += (cameraY - renderingCameraY) * smoothingAmount;
+          renderingCameraX = Math.round(renderingCameraX * 10000) / 10000;
+          renderingCameraY = Math.round(renderingCameraY * 10000) / 10000;
           cameraX = Math.max(cameraWidth / 2, Math.min(xCellCount - cameraWidth / 2, player.x));
           cameraY = Math.max(cameraHeight / 2, Math.min(yCellCount - cameraHeight / 2, player.y));
           render();
@@ -1470,7 +1549,7 @@
       }
 
       function getNextEnemySpawnTime() {
-        const base = difficulty.spawnRate;
+        const base = (1 / difficulty.spawnRate) * 30; // base time is 30 secs
         const variation = 0.75 + random(0, 10) / 20;
         const mult = base * variation;
         const t = mult * 1000;
