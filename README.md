@@ -4,19 +4,20 @@
 
 At the moment, ~16.8 hours. I'm including this so it's possible for reviewers to match up my time spent with my commits.
 
-| Commit          | Time       | Time since last commit  | Notes                                                                  |
-| --------------- | ---------- | ----------------------- | ---------------------------------------------------------------------- |
-| Shop Styling p1 | 16.8 hours | 0.7 hours               | Styled the shop, as well as working on a few other things.             |
-| Shop p2         | 16.1 hours | 0.9 hours               | Unfinished, syncing to my laptop. Also updating outdated README        |
-| Shop p1         | 15.2 hours | 1.5 hours               | This isn't finished, but I don't want one giant commit.                |
-| Eyes            | 13.7 hours | 1.0 hours               | Gave the player eyes, also have an unfinished shop screen              |
-| Dashing         | 12.7 hours | 0.6 hours               | I found a YouTube video of someone playing my game, pretty cool.       |
-| New Enemies     | 12.1 hours | 1.0 hours               | 2 new enemies, pretty cool.                                            |
-| Explosions      | 11.1 hours | 0.6 hours               | This'll be incorporated into a weapon or powerup later                 |
-| Enemy Attacking | 10.5 hours | 0.9 hours               | This'll also be turned into a weapon, instead of being point-and-click |
-| Powerup System  | 9.6 hours  | 1.1 hours               | Pretty cool, step away from a pure sandbox game                        |
-| Scoring         | 8.5 hours  | 0.3 hours               | Simple yet effective                                                   |
-| Line of sight   | 8.2 hours  | N/A, first time tracked | Proud of this one!                                                     |
+| Commit          | Time       | Time since last commit  | Notes                                                                                                                                                                                                                                                                                           |
+| --------------- | ---------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Game Styling    | 19.3 hours | 2.5 hours               | Probably more than just game styling, but not sure what else. Reason for this confusion is I forgot to sync from my laptop. Anyways, the tiles now look really nice (double-stacked shading), the camera doesn't jump when you move, it's smooth now, and added particle effects for explosions |
+| Shop Styling p1 | 16.8 hours | 0.7 hours               | Styled the shop, as well as working on a few other things.                                                                                                                                                                                                                                      |
+| Shop p2         | 16.1 hours | 0.9 hours               | Unfinished, syncing to my laptop. Also updating outdated README                                                                                                                                                                                                                                 |
+| Shop p1         | 15.2 hours | 1.5 hours               | This isn't finished, but I don't want one giant commit.                                                                                                                                                                                                                                         |
+| Eyes            | 13.7 hours | 1.0 hours               | Gave the player eyes, also have an unfinished shop screen                                                                                                                                                                                                                                       |
+| Dashing         | 12.7 hours | 0.6 hours               | I found a YouTube video of someone playing my game, pretty cool.                                                                                                                                                                                                                                |
+| New Enemies     | 12.1 hours | 1.0 hours               | 2 new enemies, pretty cool.                                                                                                                                                                                                                                                                     |
+| Explosions      | 11.1 hours | 0.6 hours               | This'll be incorporated into a weapon or powerup later                                                                                                                                                                                                                                          |
+| Enemy Attacking | 10.5 hours | 0.9 hours               | This'll also be turned into a weapon, instead of being point-and-click                                                                                                                                                                                                                          |
+| Powerup System  | 9.6 hours  | 1.1 hours               | Pretty cool, step away from a pure sandbox game                                                                                                                                                                                                                                                 |
+| Scoring         | 8.5 hours  | 0.3 hours               | Simple yet effective                                                                                                                                                                                                                                                                            |
+| Line of sight   | 8.2 hours  | N/A, first time tracked | Proud of this one!                                                                                                                                                                                                                                                                              |
 
 ## Playing the game:
 
