@@ -71,7 +71,7 @@
     <canvas id="canvas" style="border: 10px solid black"></canvas>
     <canvas id="inventory"></canvas>
     <div id="shop" class="hidden">
-      <p id="roundwinmessage">You beat level 1, now spend your score points in the shop!</p>
+      <p id="roundwinmessage">You beat level 1, now spend your score points in the shop! You have 0 score points.</p>
       <p id="scoredisplay"></p>
       <div id="buy">
         <div class="store-card" id="powerupCard">
@@ -464,13 +464,13 @@
         invisStart = -100000;
       }
 
-      let level = 1;
+      let level = 0;
       let inventory = [];
       let selectedItem = 0;
 
       let facing = { x: 0, y: -1 };
 
-      let immortal = localStorage.getItem("testing2dgame") === "true" ? confirm("Immortal mode?") : false;
+      let immortal = false; //localStorage.getItem("testing2dgame") === "true" ? confirm("Immortal mode?") : false;
 
       let mouse = { x: 0, y: 0 };
 
@@ -633,8 +633,6 @@
 
       let particleEffects = [];
       const defaultEnemySpawnRate = 30;
-
-      switchScreen("shop");
 
       const powerups = [];
 
@@ -943,6 +941,13 @@
         console.log(particleEffects);
       }
 
+      let controlMode = confirm("Use mouse to look around? Press 'OK' for mouse aiming, and 'Cancel' to use keyboard aiming") ? "mouse" : "keyboard";
+      if (controlMode === "mouse") {
+        alert("look in the direction you want to look in to look that way (obv)");
+      } else {
+        alert("Use Shift + WASD or Arrow Keys to look around");
+      }
+
       function handleMovement() {
         if (performance.now() - lastMove < 100) return;
         if (!playerMoved) {
@@ -983,53 +988,129 @@
             }
           }
 
-          const facingDirs = {
-            arrowdown: { x: 0, y: 1 },
-            arrowup: { x: 0, y: -1 },
-            arrowleft: { x: -1, y: 0 },
-            arrowright: { x: 1, y: 0 },
-          };
+          if (controlMode === "keyboard") {
+            const facingDirs = [
+              {
+                x: 0,
+                y: 1,
+                move() {
+                  return keys.arrowdown || (keys.shift && keys.s);
+                },
+              },
+              {
+                x: 0,
+                y: -1,
+                move() {
+                  return keys.arrowup || (keys.shift && keys.w);
+                },
+              },
+              {
+                x: -1,
+                y: 0,
+                move() {
+                  return keys.arrowleft || (keys.shift && keys.a);
+                },
+              },
+              {
+                x: 1,
+                y: 0,
+                move() {
+                  return keys.arrowright || (keys.shift && keys.d);
+                },
+              },
+            ];
 
-          for (const key in facingDirs) {
-            if (keys[key]) facing = facingDirs[key];
+            for (const set of facingDirs) {
+              if (set.move()) facing = { x: set.x, y: set.y };
+            }
+          } else {
+            // 0, 90, 180, 270
+            // 0, 45, 90, 135, 180, 225, 270, 315, 360 (no 360 tho loop over)
+            // 315 - 45, 45 - 135, 135 - 225, 225 - 315
+            const quads = [
+              {
+                check(angle) {
+                  if (angle >= 0 && angle <= 90) return true;
+                  return false;
+                },
+                facing: { x: 1, y: 0 },
+              },
+              {
+                check(angle) {
+                  if (angle > 90 && angle <= 180) return true;
+                  return false;
+                },
+                facing: { x: 0, y: 1 },
+              },
+              {
+                check(angle) {
+                  if (angle > 180 && angle <= 270) return true;
+                  return false;
+                },
+                facing: { x: -1, y: 0 },
+              },
+              {
+                check(angle) {
+                  if (angle > 270 && angle <= 360) return true;
+                  return false;
+                },
+                facing: { x: 0, y: -1 },
+              },
+            ];
+            // my thought process:
+            // tangent of the angle from a horizontal line to the line between mouse pos and center of screen (player) is y diff / x diff, so
+            // atan(ydiff/xdiff)
+            const xdiff = mouse.x - convertToScreen(player.x, player.y).x * cellSize;
+            const ydiff = mouse.y - convertToScreen(player.x, player.y).y * cellSize;
+            const angleInRads = Math.atan2(ydiff, xdiff);
+            const angle = ((angleInRads * 180) / Math.PI + 360 + 45) % 360;
+            for (const dir of quads) {
+              if (dir.check(angle)) {
+                facing = dir.facing;
+                break;
+              }
+            }
           }
 
-          if (keys.w && player.y > 0 && !playerMoved) {
-            facing = { x: 0, y: -1 };
-            if (!getTile(player.x, player.y - 1)?.collision()) {
-              playerMoved = true;
-              player.y -= 1;
-              lastActualMove = performance.now();
-            }
-            lastMove = performance.now();
-          } else if (keys.s && player.y < yCellCount - 1 && !playerMoved) {
-            if (!getTile(player.x, player.y + 1)?.collision()) {
-              playerMoved = true;
-              player.y += 1;
-              lastActualMove = performance.now();
-            }
+          if (!(controlMode === "keyboard" && keys.shift)) {
+            if (keys.w && player.y > 0 && !playerMoved) {
+              facing = { x: 0, y: -1 };
+              if (!getTile(player.x, player.y - 1)?.collision()) {
+                playerMoved = true;
+                player.y -= 1;
+                lastActualMove = performance.now();
+              }
+              lastMove = performance.now();
+            } else if (keys.s && player.y < yCellCount - 1 && !playerMoved) {
+              if (!getTile(player.x, player.y + 1)?.collision()) {
+                playerMoved = true;
+                player.y += 1;
+                lastActualMove = performance.now();
+              }
 
-            lastMove = performance.now();
-            facing = { x: 0, y: 1 };
-          } else if (keys.a && player.x > 0 && !playerMoved) {
-            if (!getTile(player.x - 1, player.y)?.collision()) {
-              playerMoved = true;
-              player.x -= 1;
-              lastActualMove = performance.now();
-            }
+              lastMove = performance.now();
+              facing = { x: 0, y: 1 };
+            } else if (keys.a && player.x > 0 && !playerMoved) {
+              if (!getTile(player.x - 1, player.y)?.collision()) {
+                playerMoved = true;
+                player.x -= 1;
+                lastActualMove = performance.now();
+              }
 
-            lastMove = performance.now();
-            facing = { x: -1, y: 0 };
-          } else if (keys.d && player.x < xCellCount - 1 && !playerMoved) {
-            if (!getTile(player.x + 1, player.y)?.collision()) {
-              playerMoved = true;
-              player.x += 1;
-              lastActualMove = performance.now();
-            }
+              lastMove = performance.now();
+              facing = { x: -1, y: 0 };
+            } else if (keys.d && player.x < xCellCount - 1 && !playerMoved) {
+              if (!getTile(player.x + 1, player.y)?.collision()) {
+                playerMoved = true;
+                player.x += 1;
+                lastActualMove = performance.now();
+              }
 
-            lastMove = performance.now();
-            facing = { x: 1, y: 0 };
+              lastMove = performance.now();
+              facing = { x: 1, y: 0 };
+            }
           }
+
           if (keys.mouse && performance.now() - lastRocketUse > 250) {
             const cx = Math.round(selectedTile.x + cameraX - cameraWidth / 2);
             const cy = Math.round(selectedTile.y + cameraY - cameraHeight / 2);
@@ -1072,6 +1153,7 @@
         const spot = { x: player.x + facing.x, y: player.y + facing.y };
         if (getTile(spot.x, spot.y)?.isBreakable()) {
           breakBlock(spot.x, spot.y);
+          playerMoved = true;
           return;
         }
         switch (inventory[selectedItem]?.type) {
@@ -1457,6 +1539,7 @@
       let nextPowerupSpawn = performance.now() + powerupSpawnDelay();
 
       function spawnPowerup(x = null, y = null) {
+        console.log("spawnedpowerup");
         if (x === null || y === null) {
           for (let i = 0; i < 123; i++) {
             x = random(1, xCellCount - 2);
@@ -1470,6 +1553,10 @@
       }
 
       function handlePowerups() {
+        if (!countTime) {
+          nextPowerupSpawn += performance.now() - lastSpawnCheckTime;
+          console.log("increasedNextSpawnTime");
+        }
         if (performance.now() > nextPowerupSpawn) {
           nextPowerupSpawn = performance.now() + powerupSpawnDelay();
           spawnPowerup();
@@ -1521,7 +1608,7 @@
       let lastTimeChecked = performance.now();
       let lastActualMove = performance.now();
 
-      let lastEnemyCheckTime = performance.now();
+      let lastSpawnCheckTime = performance.now();
 
       function loop() {
         if (currentScreen === "game") {
@@ -1532,14 +1619,12 @@
           } else {
             handleMovement();
           }
-          lastEnemyCheckTime = performance.now();
           if (performance.now() > nextEnemySpawn && countTime) {
             nextEnemySpawn = getNextEnemySpawnTime();
-            enemies.push(new Enemy());
+            new Enemy();
             console.log("spawned");
           } else if (!countTime) {
-            nextEnemySpawn += performance.now() - lastEnemyCheckTime;
-            lastEnemyCheckTime = performance.now();
+            nextEnemySpawn += performance.now() - lastSpawnCheckTime;
           }
           //damagePlayer();
           const smoothingAmount = 0.1;
@@ -1559,6 +1644,7 @@
           if (enemies.length === 0) {
             score += getScore();
             timeSurvived = 0;
+            level += 1;
             switchScreen("shop");
           }
           if (player.health > 0) {
@@ -1568,6 +1654,7 @@
 
             text("Game over! Score: " + Math.round(getScore()), width / 2, height / 2, ctx, { color: "white", font: "100px monospace", baseline: "middle", align: "center" });
           }
+          lastSpawnCheckTime = performance.now();
         } else if (currentScreen === "shop") {
           renderShop();
           requestAnimationFrame(loop);
@@ -1657,6 +1744,8 @@
             t.text[n].updateText();
           }
         }
+
+        getEl("roundwinmessage").textContent = `You beat level ${level}! Now, spend your score points; you have ${score} score points!`;
       }
 
       function buyUpgrade(type) {
